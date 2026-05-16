@@ -4,27 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>番茄钟 - Pomodoro Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #1a1b2e;
-    --surface: #252640;
-    --work: #ff6b6b;
-    --work-glow: rgba(255, 107, 107, 0.3);
-    --short-break: #4ecdc4;
-    --short-break-glow: rgba(78, 205, 196, 0.3);
-    --long-break: #5b8def;
-    --long-break-glow: rgba(91, 141, 239, 0.3);
-    --text: #e8e8f0;
-    --text-secondary: #9d9db5;
-    --ring-bg: #1e1f35;
-    --btn-bg: #2e2f48;
-    --btn-hover: #3c3d5a;
+    --bg: #1a1816;
+    --bg-warm: #211e1b;
+    --surface: #282420;
+    --surface-raised: #302b26;
+    --gold: #c8843e;
+    --gold-bright: #e09a52;
+    --gold-glow: rgba(200, 132, 62, 0.25);
+    --gold-soft: rgba(200, 132, 62, 0.12);
+    --amber: #d4914a;
+    --sage: #9bab8a;
+    --sage-soft: rgba(155, 171, 138, 0.2);
+    --text: #efe8dd;
+    --text-dim: #9d9387;
+    --text-muted: #6b645b;
+    --ring-track: #2c2822;
+    --ring-track-warm: #332e27;
+    --danger: #c0554a;
+    --danger-glow: rgba(192, 85, 74, 0.2);
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-family: 'Playfair Display', 'Noto Serif SC', 'Georgia', serif;
     background: var(--bg);
     color: var(--text);
     display: flex;
@@ -33,181 +41,238 @@
     min-height: 100vh;
     user-select: none;
     -webkit-user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Ambient texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(200, 132, 62, 0.06) 0%, transparent 70%),
+      radial-gradient(ellipse at 20% 80%, rgba(155, 171, 138, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 70%, rgba(200, 132, 62, 0.03) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grain overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    pointer-events: none;
+    z-index: 1;
   }
 
   .container {
+    position: relative;
+    z-index: 2;
     text-align: center;
-    padding: 40px 32px;
-    border-radius: 24px;
+    padding: 48px 40px;
+    border-radius: 32px;
     background: var(--surface);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-    width: 400px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.03) inset,
+      0 4px 32px rgba(0,0,0,0.5),
+      0 24px 80px rgba(0,0,0,0.4);
+    width: 420px;
+    border: 1px solid rgba(255,255,255,0.04);
   }
 
+  /* Title area */
   .title {
-    font-size: 28px;
+    font-family: 'Playfair Display', 'Noto Serif SC', serif;
+    font-size: 38px;
     font-weight: 700;
-    margin-bottom: 6px;
+    font-style: italic;
+    margin-bottom: 2px;
     letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1.1;
   }
 
   .subtitle {
+    font-family: 'Noto Serif SC', 'Playfair Display', serif;
     font-size: 13px;
-    color: var(--text-secondary);
-    margin-bottom: 28px;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-weight: 400;
   }
 
-  /* 模式切换 */
-  .mode-tabs {
-    display: flex;
-    gap: 4px;
-    background: var(--ring-bg);
-    border-radius: 12px;
-    padding: 4px;
-    margin-bottom: 30px;
-  }
-
-  .mode-tab {
-    flex: 1;
-    padding: 8px 0;
-    border: none;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.25s;
-    color: var(--text-secondary);
-    background: transparent;
-    font-family: inherit;
-  }
-
-  .mode-tab.active {
-    background: var(--btn-bg);
-    color: var(--text);
-  }
-
-  .mode-tab:hover:not(.active) {
-    color: var(--text);
-    background: rgba(255,255,255,0.04);
-  }
-
-  /* 循环模式选择 */
+  /* Cycle mode */
   .cycle-selector {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    margin-bottom: 14px;
-    font-size: 12px;
-    color: var(--text-secondary);
+    gap: 10px;
+    margin-bottom: 12px;
   }
 
   .cycle-label {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .cycle-options {
     display: flex;
-    gap: 3px;
-    background: var(--ring-bg);
-    border-radius: 8px;
+    gap: 2px;
+    background: var(--ring-track);
+    border-radius: 20px;
     padding: 3px;
   }
 
   .cycle-option {
-    padding: 5px 10px;
+    padding: 5px 12px;
     border: none;
-    border-radius: 6px;
+    border-radius: 18px;
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
-    color: var(--text-secondary);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text-muted);
     background: transparent;
-    font-family: inherit;
-    white-space: nowrap;
+    font-family: 'Noto Serif SC', serif;
+    letter-spacing: 0.5px;
   }
 
   .cycle-option.active {
-    background: var(--btn-bg);
-    color: var(--text);
+    background: var(--surface-raised);
+    color: var(--gold-bright);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
   }
 
   .cycle-option:hover:not(.active) {
-    color: var(--text);
-    background: rgba(255,255,255,0.04);
+    color: var(--text-dim);
   }
 
-  /* 循环进度指示点 */
+  /* Cycle dots */
   .cycle-dots {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     justify-content: center;
-    margin-bottom: 20px;
+    align-items: center;
+    margin-bottom: 24px;
   }
 
   .cycle-dot {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: var(--ring-bg);
-    transition: all 0.3s;
+    background: var(--ring-track-warm);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
   }
 
   .cycle-dot.done {
-    background: var(--work);
-    box-shadow: 0 0 6px var(--work-glow);
+    background: var(--gold);
+    box-shadow: 0 0 6px var(--gold-glow);
   }
 
   .cycle-dot.current {
-    background: var(--work);
-    box-shadow: 0 0 10px var(--work-glow);
-    animation: dot-pulse 1.5s ease-in-out infinite;
+    background: var(--gold-bright);
+    box-shadow: 0 0 10px var(--gold-glow), 0 0 20px var(--gold-glow);
+    animation: dot-breathe 2s ease-in-out infinite;
+    width: 7px;
+    height: 7px;
   }
 
   .cycle-dot.break-marker {
     background: transparent;
-    border: 2px solid var(--ring-bg);
-    width: 6px;
-    height: 6px;
+    border: 1.5px solid var(--ring-track-warm);
+    width: 5px;
+    height: 5px;
+    margin-left: 4px;
   }
 
-  @keyframes dot-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+  @keyframes dot-breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
   }
 
-  /* 环形计时器 */
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--ring-track);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 32px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text-muted);
+    background: transparent;
+    font-family: 'Noto Serif SC', serif;
+    letter-spacing: 0.5px;
+  }
+
+  .mode-tab.active {
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  .mode-tab:hover:not(.active) {
+    color: var(--text-dim);
+  }
+
+  /* Timer ring */
   .timer-ring-wrapper {
     position: relative;
     width: 260px;
     height: 260px;
-    margin: 0 auto 32px;
+    margin: 0 auto 28px;
   }
 
   .timer-ring {
     transform: rotate(-90deg);
     width: 260px;
     height: 260px;
+    filter: drop-shadow(0 0 12px var(--gold-glow));
+    transition: filter 0.6s;
   }
+
+  .mode-work .timer-ring { filter: drop-shadow(0 0 14px var(--gold-glow)); }
+  .mode-short .timer-ring { filter: drop-shadow(0 0 12px var(--sage-soft)); }
+  .mode-long .timer-ring { filter: drop-shadow(0 0 12px var(--danger-glow)); }
 
   .ring-bg {
     fill: none;
-    stroke: var(--ring-bg);
-    stroke-width: 8;
+    stroke: var(--ring-track);
+    stroke-width: 9;
   }
 
   .ring-progress {
     fill: none;
-    stroke: var(--work);
-    stroke-width: 8;
+    stroke: var(--gold);
+    stroke-width: 9;
     stroke-linecap: round;
-    transition: stroke-dashoffset 0.3s linear, stroke 0.4s;
+    transition: stroke-dashoffset 0.35s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s;
   }
 
-  .mode-work .ring-progress { stroke: var(--work); }
-  .mode-short .ring-progress { stroke: var(--short-break); }
-  .mode-long .ring-progress { stroke: var(--long-break); }
+  .mode-work .ring-progress { stroke: var(--gold); }
+  .mode-short .ring-progress { stroke: var(--sage); }
+  .mode-long .ring-progress { stroke: var(--danger); }
 
   .timer-display {
     position: absolute;
@@ -219,89 +284,176 @@
   }
 
   .time-text {
-    font-size: 56px;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 58px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -1px;
-    font-family: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+    letter-spacing: -2px;
+    color: var(--text);
+    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
   }
 
   .time-label {
-    font-size: 14px;
-    color: var(--text-secondary);
-    margin-top: 4px;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    letter-spacing: 2px;
+    transition: color 0.4s;
   }
 
-  /* 控制按钮 */
+  /* Controls */
   .controls {
     display: flex;
     justify-content: center;
     gap: 12px;
-    margin-bottom: 24px;
+    margin-bottom: 28px;
   }
 
   .btn {
-    padding: 12px 28px;
+    padding: 13px 28px;
     border: none;
-    border-radius: 12px;
+    border-radius: 14px;
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-    color: var(--text);
-    background: var(--btn-bg);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    font-family: 'Noto Serif SC', serif;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    background: var(--surface-raised);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
   }
 
-  .btn:hover { background: var(--btn-hover); transform: translateY(-1px); }
-  .btn:active { transform: translateY(0); }
+  .btn:hover {
+    background: #36312b;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    color: var(--text);
+  }
+  .btn:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
 
   .btn-start {
     flex: 1;
-    max-width: 160px;
+    max-width: 170px;
     font-size: 17px;
-    padding: 14px 0;
+    padding: 15px 0;
+    border-radius: 16px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-start::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .btn-start.work-mode {
+    background: var(--gold);
+    color: #1a1816;
+    box-shadow: 0 2px 16px var(--gold-glow);
+  }
+  .btn-start.work-mode:hover {
+    background: var(--gold-bright);
+    box-shadow: 0 4px 24px var(--gold-glow);
+    color: #1a1816;
+  }
+
+  .btn-start.short-mode {
+    background: var(--sage);
+    color: #1a1816;
+    box-shadow: 0 2px 16px var(--sage-soft);
+  }
+  .btn-start.short-mode:hover {
+    background: #a8b995;
+    box-shadow: 0 4px 24px var(--sage-soft);
+    color: #1a1816;
+  }
+
+  .btn-start.long-mode {
+    background: var(--danger);
+    color: #efe8dd;
+    box-shadow: 0 2px 16px var(--danger-glow);
+  }
+  .btn-start.long-mode:hover {
+    background: #c96055;
+    box-shadow: 0 4px 24px var(--danger-glow);
     color: #fff;
   }
 
-  .btn-start.work-mode { background: var(--work); color: #fff; }
-  .btn-start.work-mode:hover { background: #ff5252; }
-  .btn-start.short-mode { background: var(--short-break); color: #1a1b2e; }
-  .btn-start.short-mode:hover { background: #3dbdb5; }
-  .btn-start.long-mode { background: var(--long-break); color: #fff; }
-  .btn-start.long-mode:hover { background: #4a7de0; }
-
   .btn-reset {
-    width: 48px;
-    padding: 14px 0;
-    font-size: 18px;
+    width: 52px;
+    padding: 15px 0;
+    font-size: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-muted);
   }
 
-  /* 统计信息 */
+  .btn-reset:hover { color: var(--text); }
+
+  /* Stats */
   .stats {
     display: flex;
     justify-content: center;
-    gap: 32px;
-    font-size: 13px;
-    color: var(--text-secondary);
+    gap: 40px;
   }
 
   .stat-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
   }
 
   .stat-value {
-    font-size: 20px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 22px;
     font-weight: 700;
     color: var(--text);
   }
 
+  .stat-item span:last-child {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: 'Noto Serif SC', serif;
+  }
+
+  /* Notification hint */
+  .notification-hint {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 20px;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+  .notification-hint:hover { opacity: 1; color: var(--gold-bright); }
+
+  /* Pulse animation */
+  .pulse {
+    animation: ring-pulse 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes ring-pulse {
+    0% { transform: rotate(-90deg) scale(1); }
+    40% { transform: rotate(-90deg) scale(1.05); }
+    100% { transform: rotate(-90deg) scale(1); }
+  }
+
+  /* Completion toast */
   .completed-mark {
     position: absolute;
     font-size: 12px;
@@ -311,44 +463,23 @@
   }
 
   @keyframes float-up {
-    0% { opacity: 1; transform: translateY(0) scale(0.8); }
-    50% { opacity: 1; transform: translateY(-24px) scale(1.2); }
-    100% { opacity: 0; transform: translateY(-48px) scale(0.8); }
+    0% { opacity: 1; transform: translateY(0) scale(0.9); }
+    40% { opacity: 1; transform: translateY(-20px) scale(1.05); }
+    100% { opacity: 0; transform: translateY(-44px) scale(0.9); }
   }
-
-  .pulse {
-    animation: ring-pulse 0.6s ease-out;
-  }
-
-  @keyframes ring-pulse {
-    0% { transform: rotate(-90deg) scale(1); }
-    50% { transform: rotate(-90deg) scale(1.04); }
-    100% { transform: rotate(-90deg) scale(1); }
-  }
-
-  /* 桌面通知权限提示 */
-  .notification-hint {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-top: 20px;
-    cursor: pointer;
-    opacity: 0.6;
-    transition: opacity 0.2s;
-  }
-  .notification-hint:hover { opacity: 1; }
 </style>
 </head>
 <body>
 <div class="container" id="app">
-  <div class="title">🍅 番茄钟</div>
-  <div class="subtitle">专注工作 · 高效休息</div>
+  <div class="title">Pomodoro</div>
+  <div class="subtitle">专注力 · 节奏感</div>
 
   <div class="cycle-selector">
-    <span class="cycle-label">循环模式</span>
+    <span class="cycle-label">节奏</span>
     <div class="cycle-options" id="cycleOptions">
       <button class="cycle-option" data-cycle="free">自由</button>
-      <button class="cycle-option active" data-cycle="4">4+1 经典</button>
-      <button class="cycle-option" data-cycle="2">2+1 精简</button>
+      <button class="cycle-option active" data-cycle="4">4+1</button>
+      <button class="cycle-option" data-cycle="2">2+1</button>
     </div>
   </div>
 
@@ -360,9 +491,9 @@
   </div>
 
   <div class="mode-tabs" id="modeTabs">
-    <button class="mode-tab active" data-mode="work">🍅 专注</button>
-    <button class="mode-tab" data-mode="short">☕ 小歇</button>
-    <button class="mode-tab" data-mode="long">🧘 长休</button>
+    <button class="mode-tab active" data-mode="work">专注</button>
+    <button class="mode-tab" data-mode="short">小歇</button>
+    <button class="mode-tab" data-mode="long">长休</button>
   </div>
 
   <div class="timer-ring-wrapper mode-work" id="ringWrapper">
@@ -385,18 +516,17 @@
   <div class="stats">
     <div class="stat-item">
       <span class="stat-value" id="pomoCount">0</span>
-      <span>完成番茄</span>
+      <span>完成</span>
     </div>
     <div class="stat-item">
       <span class="stat-value" id="sessionCount">#1</span>
-      <span>当前轮次</span>
+      <span>轮次</span>
     </div>
   </div>
 
-  <div class="notification-hint" id="notifHint" style="display:none" title="点击启用桌面通知">🔔 启用桌面通知提醒</div>
+  <div class="notification-hint" id="notifHint" style="display:none" title="点击启用桌面通知">🔔 开启通知</div>
 </div>
 
-<!-- 音效 -->
 <audio id="alarmSound" preload="auto">
   <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=">
 </audio>
@@ -404,9 +534,9 @@
 <script>
   (function() {
     const CONFIG = {
-      work: { minutes: 25, label: '专注工作', color: 'work', icon: '🍅' },
-      short: { minutes: 5, label: '短暂休息', color: 'short', icon: '☕' },
-      long: { minutes: 15, label: '长休息', color: 'long', icon: '🧘' }
+      work: { minutes: 25, label: '专注', color: 'work', icon: '' },
+      short: { minutes: 5, label: '小歇', color: 'short', icon: '' },
+      long: { minutes: 15, label: '长休', color: 'long', icon: '' }
     };
 
     const RING_CIRCUMFERENCE = 2 * Math.PI * 118; // ≈ 741.4
@@ -485,8 +615,8 @@
 
     function updateTitle() {
       document.title = timerId !== null
-        ? `${formatTime(timeLeft)} - ${CONFIG[currentMode].label} 🍅`
-        : '🍅 番茄钟';
+        ? `${formatTime(timeLeft)} · ${CONFIG[currentMode].label}`
+        : 'Pomodoro';
     }
 
     function setMode(mode) {
@@ -556,17 +686,17 @@
       if (notificationGranted) {
         new Notification(title, { body, icon: '🍅', silent: true });
       }
-      // 页面内视觉提示
       showCompletionToast();
     }
 
     function showCompletionToast() {
       const toast = document.createElement('div');
-      toast.textContent = CONFIG[currentMode].icon + ' ' + (currentMode === 'work' ? '番茄完成！' : '休息结束！');
+      toast.textContent = currentMode === 'work' ? '✓ 番茄完成' : '✓ 休息结束';
       toast.className = 'completed-mark';
-      toast.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);' +
-        'background:var(--surface);padding:12px 28px;border-radius:20px;font-size:15px;font-weight:600;' +
-        'box-shadow:0 8px 24px rgba(0,0,0,0.4);z-index:999;animation:float-up 2s ease-out forwards;';
+      toast.style.cssText = 'position:fixed;top:28px;left:50%;transform:translateX(-50%);' +
+        'background:var(--surface-raised);color:var(--gold-bright);padding:12px 28px;border-radius:24px;font-size:14px;font-weight:600;' +
+        'box-shadow:0 4px 24px rgba(0,0,0,0.5),0 1px 0 rgba(255,255,255,0.03) inset;z-index:999;' +
+        'font-family:\'Noto Serif SC\',serif;letter-spacing:1px;animation:float-up 2s ease-out forwards;';
       document.body.appendChild(toast);
       setTimeout(() => toast.remove(), 2200);
     }
